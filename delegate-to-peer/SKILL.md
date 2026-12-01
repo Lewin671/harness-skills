@@ -1,12 +1,12 @@
 ---
 name: delegate-to-peer
 description: >-
-  Hand a task to the peer (Codex by default, agy/Antigravity when named) as a
+  Hand a task to the peer (agy/Antigravity by default, Codex when named) as a
   general-purpose subagent: it writes code, researches a codebase,
   investigates a bug or runs commands, while the host briefs it, checks its
   work and reports back. Only when the user explicitly asks to hand work over
-  ("让 codex 去做", "交给 codex", "让 agy 去排查", "delegate this to codex"). Not for
-  "和 codex 一起完成" (with-peer) or for a review or advice such as "让 codex 看看怎么修"
+  ("让 agy 去做", "交给 agy", "让 codex 去排查", "delegate this to agy"). Not for
+  "和 agy 一起完成" (with-peer) or for a review or advice such as "让 agy 看看怎么修"
   (peer-second-opinion). Requires peer-second-opinion.
 harnesses: [antigravity, claude-code, codex]
 ---

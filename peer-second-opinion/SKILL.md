@@ -2,11 +2,11 @@
 name: peer-second-opinion
 description: >-
   Get an independent review or second opinion from the peer, another
-  coding-agent CLI (Codex by default; agy/Antigravity when the user names it).
-  Only on an explicit request naming Codex, agy, Antigravity, Gemini or "the
-  peer": review mode for a code change ("让 codex 审一下", "let codex review
+  coding-agent CLI (agy/Antigravity by default; Codex when the user names it).
+  Only on an explicit request naming agy, Antigravity, Gemini, Codex or "the
+  peer": review mode for a code change ("让 agy 审一下", "let agy review
   this"), consult mode for a design, plan, decision or how to fix something
-  ("问问 codex", "让 agy 看看"). Advice only, never fixes; to hand the peer the
+  ("问问 agy", "让 codex 看看"). Advice only, never fixes; to hand the peer the
   work itself, use delegate-to-peer.
 harnesses: [antigravity, claude-code, codex]
 ---
@@ -25,8 +25,8 @@ verdict.
 Before running it — in each session, and again after the context was
 compacted — read [references/running.md](./references/running.md):
 which peer to pick, where `peer.mjs` is, how to launch it from your harness,
-how to read its output and what each exit code means. In short: Codex is the
-default peer and agy the alternative, never the host's own product; launch
+how to read its output and what each exit code means. In short: agy is the
+default peer and Codex the alternative, never the host's own product; launch
 each run as its own host background task (Claude Code: one
 `run_in_background` call per run, parallel runs included), never detached
 with `&`, `nohup` or `disown` and never polled; trust the exit code and read the
@@ -113,9 +113,9 @@ peer.mjs <codex|agy> consult [--repo DIR] [OPTIONS] [--] QUESTION
 ```bash
 PEER=<directory of this SKILL.md>/peer.mjs   # see running.md
 
-"$PEER" codex review --repo /path/to/repo --uncommitted
+"$PEER" agy review --repo /path/to/repo --uncommitted
 
-"$PEER" agy consult --repo /path/to/repo \
+"$PEER" codex consult --repo /path/to/repo \
   -- "Evaluate the migration plan in docs/plan.md: risks, missing edge cases"
 ```
 

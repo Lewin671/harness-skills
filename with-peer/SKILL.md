@@ -1,11 +1,11 @@
 ---
 name: with-peer
 description: >-
-  Complete a code-changing task with the peer (Codex by default,
-  agy/Antigravity when named) as advisor and reviewer: the host writes all the
+  Complete a code-changing task with the peer (agy/Antigravity by default,
+  Codex when named) as advisor and reviewer: the host writes all the
   code, the peer gives a blind design opinion first and reviews the whole
   change after. Only when the user explicitly asks to work with the peer ("和
-  codex 一起完成这个任务", "和 agy 一起做", "build this with codex", "with-peer"). For a
+  agy 一起完成这个任务", "和 codex 一起做", "build this with agy", "with-peer"). For a
   standalone review or question use peer-second-opinion; to hand the peer the
   work itself use delegate-to-peer. Requires peer-second-opinion.
 harnesses: [antigravity, claude-code, codex]

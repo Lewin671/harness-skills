@@ -6,8 +6,8 @@ Applies to every mode of `peer.mjs`: review, consult and task.
 
 | Peer | Command | Default model | When |
 |------|---------|---------------|------|
-| Codex | `peer.mjs codex` | `gpt-6.1-sol`, effort `high` | The default: "the peer", "codex". |
-| agy (Antigravity) | `peer.mjs agy` | `gemini-4-neon`, effort `high` | The user names agy, Antigravity or Gemini; or the host is Codex. |
+| agy (Antigravity) | `peer.mjs agy` | `gemini-4-neon`, effort `high` | The default: "the peer", "agy", "Antigravity", "Gemini". |
+| Codex | `peer.mjs codex` | `gpt-6.1-sol`, effort `high` | The user names Codex; or the host is an Antigravity host. |
 
 agy models without effort levels (the `*-orchestrator*` ids in `agy models`)
 reject `--effort`; run them with `--model ID --effort none`.
@@ -16,8 +16,8 @@ agy is the CLI of Google Antigravity, so "Antigravity" means this peer.
 "Gemini" means Gemini models through agy, never the separate Gemini CLI
 (`gemini`), which this skill does not drive.
 
-Never pick the host's own product: inside Codex the peer is agy; inside any
-Antigravity host (the agy CLI or the Antigravity app's agent) it is Codex.
+Never pick the host's own product: inside any Antigravity host (the agy CLI or
+the Antigravity app's agent) the peer is Codex; inside Codex it is agy.
 
 ## Where the script is
 
