@@ -23,6 +23,32 @@ retired_dest_roots=(
   "${HOME}/.kiro/skills"
 )
 
+usage() {
+  cat <<EOF
+usage: link-skills-to-agents [DEST_DIR...]
+
+Symlink every skill in this repo into each DEST_DIR, and remove this repo's
+stale or harness-mismatched links from it. With no DEST_DIR, sync the defaults:
+$(printf '  %s\n' "${default_dest_roots[@]}")
+EOF
+}
+
+# Every argument is a destination directory, so an option-looking one would
+# otherwise be created as a directory named after it.
+for arg in "$@"; do
+  case "${arg}" in
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    -*)
+      echo "error: unknown option: ${arg}" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
 if [ "$#" -gt 0 ]; then
   dest_roots=("$@")
   retired_roots=()
