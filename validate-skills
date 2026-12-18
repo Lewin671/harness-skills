@@ -3,7 +3,8 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-ruby - "${repo_root}" <<'RUBY'
+ruby -E UTF-8:UTF-8 - "${repo_root}" <<'RUBY'
+# encoding: utf-8
 require "yaml"
 
 repo_root = ARGV.fetch(0)

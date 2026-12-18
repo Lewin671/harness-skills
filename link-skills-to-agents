@@ -78,7 +78,7 @@ dest_root_harness() {
 # non-empty string array all parse "successfully" but say nothing
 # reliable about where the skill may be linked.
 skill_harnesses() {
-  ruby -ryaml -e '
+  ruby -E UTF-8:UTF-8 -ryaml -e '
     begin
       content = File.read(ARGV[0])
       unless content =~ /\A---\s*\n(.*?)\n---\s*(\n|\z)/m
