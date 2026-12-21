@@ -2,7 +2,8 @@
 # this machine. ./link-skills-to-agents skips matching links and removes any
 # it made earlier; delete a line and rerun to bring the links back.
 #
-# One rule per line: <harness>/<skill>. Both sides take globs (* ? [...]).
+# One rule per line: <harness>/<skill>. Each side is its own glob
+# (* ? [...] [!...]); a pattern never matches across the slash.
 # Harness ids: claude-code, codex, antigravity. Text after # is a comment.
 # A malformed rule, or one matching no harness/skill, aborts the run with no
 # links changed.

@@ -68,17 +68,33 @@ else
   retired_roots=("${retired_dest_roots[@]}")
 fi
 
-ignore_patterns=()
+# Each rule is kept as its two halves, matched separately, so a bracket
+# expression can never span the slash between harness and skill.
+ignore_rules=()
+ignore_harness_globs=()
+ignore_skill_globs=()
 
-# Read link-skills.ignore into ignore_patterns. Validate every line before
-# any link is touched: a malformed rule, or one that matches no known
-# harness/skill pair (a typo), aborts the whole run.
+# Read link-skills.ignore into the arrays above. Validate every line before
+# any link is touched: an unreadable file, a malformed rule, or one that
+# matches no known harness/skill pair (a typo) aborts the whole run.
 load_ignore_file() {
-  local line rule lineno=0 errors=0 matched harness skill_dir
-  local rule_re='^[]A-Za-z0-9._*?[-]+/[]A-Za-z0-9._*?[-]+$'
+  local content line rule harness_glob skill_glob lineno=0 errors=0 matched
+  local harness skill_dir
+  local glob_chars='[]A-Za-z0-9._*?!^[-]'
+  local rule_re="^${glob_chars}+/${glob_chars}+\$"
   local skills=()
 
-  [ -f "${ignore_file}" ] || return 0
+  # Only a path with nothing at it means "no exclusions"; anything else
+  # that cannot be read (dangling symlink, directory, no permission) must
+  # not silently drop every rule.
+  if [ ! -e "${ignore_file}" ] && [ ! -L "${ignore_file}" ]; then
+    return 0
+  fi
+  if [ ! -f "${ignore_file}" ] || [ ! -r "${ignore_file}" ] ||
+     ! content="$(cat -- "${ignore_file}")"; then
+    echo "error: cannot read ${ignore_file}; no links were changed" >&2
+    exit 2
+  fi
 
   for skill_dir in "${src_root}"/*; do
     if [ -f "${skill_dir}/SKILL.md" ]; then
@@ -99,11 +115,15 @@ load_ignore_file() {
       continue
     fi
 
+    harness_glob="${rule%%/*}"
+    skill_glob="${rule#*/}"
+
     matched=0
     for harness in "${known_harnesses[@]}"; do
+      # Unquoted right-hand sides: each half is a glob pattern.
+      [[ "${harness}" == ${harness_glob} ]] || continue
       for skill_dir in ${skills[@]+"${skills[@]}"}; do
-        # Unquoted right-hand side: the rule is a glob pattern.
-        if [[ "${harness}/${skill_dir}" == ${rule} ]]; then
+        if [[ "${skill_dir}" == ${skill_glob} ]]; then
           matched=1
           break 2
         fi
@@ -115,8 +135,10 @@ load_ignore_file() {
       continue
     fi
 
-    ignore_patterns+=("${rule}")
-  done < "${ignore_file}"
+    ignore_rules+=("${rule}")
+    ignore_harness_globs+=("${harness_glob}")
+    ignore_skill_globs+=("${skill_glob}")
+  done <<< "${content}"
 
   if [ "${errors}" -ne 0 ]; then
     echo "error: fix ${ignore_file}; no links were changed" >&2
@@ -128,11 +150,12 @@ load_ignore_file() {
 # serving harness $1 (empty for an unknown destination, so only rules whose
 # harness side matches the empty string, such as */skill, apply there).
 ignore_rule_for() {
-  local pattern
+  local i
 
-  for pattern in ${ignore_patterns[@]+"${ignore_patterns[@]}"}; do
-    if [[ "$1/$2" == ${pattern} ]]; then
-      printf '%s\n' "${pattern}"
+  for ((i = 0; i < ${#ignore_rules[@]}; i++)); do
+    if [[ "$1" == ${ignore_harness_globs[i]} ]] &&
+       [[ "$2" == ${ignore_skill_globs[i]} ]]; then
+      printf '%s\n' "${ignore_rules[i]}"
       return 0
     fi
   done
