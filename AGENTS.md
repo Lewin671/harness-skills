@@ -9,6 +9,7 @@
 - Harness-specific skills must declare their scope in frontmatter, e.g. `harnesses: [claude-code]` (known ids: `antigravity`, `claude-code`, `codex`). `./link-skills-to-agents` links into `~/.claude/skills` (Claude Code), `~/.agents/skills` (Codex) and `~/.gemini/config/skills` (Antigravity), places restricted skills only where a listed harness reads, and removes mismatched links; skills without `harnesses:` go everywhere. A "X ONLY" description must be backed by a matching `harnesses:` key — `./validate-skills` enforces this.
 - Skill bodies must not contain `$1`-style dollar-number tokens; Claude Code substitutes them with invocation arguments at render time. Write costs as `5 USD`, not `$5`.
 - `./link-skills-to-agents` links those skill directories into an external agents skills directory.
+- Machine-local exclusions go in the git-ignored `link-skills.ignore` (`<harness>/<skill>` globs; format in `link-skills.ignore.example`), never in skill frontmatter.
 - Root docs should stay brief; detailed behavior belongs in the relevant skill directory.
 
 ## Default Flow

@@ -1,0 +1,12 @@
+# Copy to link-skills.ignore (git-ignored) to keep skills out of harnesses on
+# this machine. ./link-skills-to-agents skips matching links and removes any
+# it made earlier; delete a line and rerun to bring the links back.
+#
+# One rule per line: <harness>/<skill>. Both sides take globs (* ? [...]).
+# Harness ids: claude-code, codex, antigravity. Text after # is a comment.
+# A malformed rule, or one matching no harness/skill, aborts the run with no
+# links changed.
+
+*/with-peer                # every harness
+codex/*                    # nothing for Codex
+antigravity/obsidian-*     # no obsidian-* skills for agy

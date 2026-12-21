@@ -32,6 +32,18 @@ Or choose one or more custom destinations:
 ./link-skills-to-agents /path/to/agents/skills /path/to/other/skills
 ```
 
+## Local Exclusions
+
+To keep skills out of a harness on this machine only, copy `link-skills.ignore.example` to `link-skills.ignore` (git-ignored) and list `<harness>/<skill>` rules, globs allowed:
+
+```
+*/with-peer                # every harness
+codex/*                    # nothing for Codex
+antigravity/obsidian-*     # no obsidian-* skills for agy
+```
+
+The linker skips matching links and removes ones it made earlier. A malformed rule, or one matching no harness/skill, aborts the run before any link changes. Rules can only narrow a skill's `harnesses:`, never widen it.
+
 ## Repository Convention
 
 - One top-level directory = one skill.

@@ -23,13 +23,24 @@ retired_dest_roots=(
   "${HOME}/.kiro/skills"
 )
 
+# Harness ids a destination can serve; ignore rules are checked against them.
+known_harnesses=(claude-code codex antigravity)
+
+# Machine-local exclusions, kept out of git (see link-skills.ignore.example).
+ignore_file="${src_root}/link-skills.ignore"
+
 usage() {
   cat <<EOF
 usage: link-skills-to-agents [DEST_DIR...]
 
 Symlink every skill in this repo into each DEST_DIR, and remove this repo's
-stale or harness-mismatched links from it. With no DEST_DIR, sync the defaults:
+stale, harness-mismatched or ignored links from it. With no DEST_DIR, sync
+the defaults:
 $(printf '  %s\n' "${default_dest_roots[@]}")
+
+Lines of the form <harness>/<skill> in ${ignore_file}
+(globs allowed) keep matching skills out of matching destinations on this
+machine; see link-skills.ignore.example.
 EOF
 }
 
@@ -56,6 +67,77 @@ else
   dest_roots=("${default_dest_roots[@]}")
   retired_roots=("${retired_dest_roots[@]}")
 fi
+
+ignore_patterns=()
+
+# Read link-skills.ignore into ignore_patterns. Validate every line before
+# any link is touched: a malformed rule, or one that matches no known
+# harness/skill pair (a typo), aborts the whole run.
+load_ignore_file() {
+  local line rule lineno=0 errors=0 matched harness skill_dir
+  local rule_re='^[]A-Za-z0-9._*?[-]+/[]A-Za-z0-9._*?[-]+$'
+  local skills=()
+
+  [ -f "${ignore_file}" ] || return 0
+
+  for skill_dir in "${src_root}"/*; do
+    if [ -f "${skill_dir}/SKILL.md" ]; then
+      skills+=("$(basename "${skill_dir}")")
+    fi
+  done
+
+  while IFS= read -r line || [ -n "${line}" ]; do
+    lineno=$((lineno + 1))
+    rule="${line%%#*}"
+    rule="${rule#"${rule%%[![:space:]]*}"}"
+    rule="${rule%"${rule##*[![:space:]]}"}"
+    [ -n "${rule}" ] || continue
+
+    if ! [[ "${rule}" =~ ${rule_re} ]]; then
+      echo "error: ${ignore_file}:${lineno}: expected <harness>/<skill>, got: ${rule}" >&2
+      errors=$((errors + 1))
+      continue
+    fi
+
+    matched=0
+    for harness in "${known_harnesses[@]}"; do
+      for skill_dir in ${skills[@]+"${skills[@]}"}; do
+        # Unquoted right-hand side: the rule is a glob pattern.
+        if [[ "${harness}/${skill_dir}" == ${rule} ]]; then
+          matched=1
+          break 2
+        fi
+      done
+    done
+    if [ "${matched}" -eq 0 ]; then
+      echo "error: ${ignore_file}:${lineno}: ${rule} matches no harness/skill (harnesses: ${known_harnesses[*]})" >&2
+      errors=$((errors + 1))
+      continue
+    fi
+
+    ignore_patterns+=("${rule}")
+  done < "${ignore_file}"
+
+  if [ "${errors}" -ne 0 ]; then
+    echo "error: fix ${ignore_file}; no links were changed" >&2
+    exit 2
+  fi
+}
+
+# Print the first ignore rule that keeps skill $2 out of a destination
+# serving harness $1 (empty for an unknown destination, so only rules whose
+# harness side matches the empty string, such as */skill, apply there).
+ignore_rule_for() {
+  local pattern
+
+  for pattern in ${ignore_patterns[@]+"${ignore_patterns[@]}"}; do
+    if [[ "$1/$2" == ${pattern} ]]; then
+      printf '%s\n' "${pattern}"
+      return 0
+    fi
+  done
+  return 1
+}
 
 # Harness ids a destination root serves, inferred from its path (space-
 # separated). ~/.agents/skills is read by Codex. Unknown
@@ -174,7 +256,7 @@ normalized_link_target() {
 cleanup_invalid_links() {
   local dest_root="$1"
   local dest_harness
-  local dest_path skill_name expected_target target
+  local dest_path skill_name expected_target target rule
 
   dest_harness="$(dest_root_harness "${dest_root}")"
 
@@ -204,6 +286,13 @@ cleanup_invalid_links() {
       continue
     fi
 
+    if rule="$(ignore_rule_for "${dest_harness}" "${skill_name}")"; then
+      rm "${dest_path}"
+      echo "clean ${skill_name} (ignored: ${rule})"
+      removed=$((removed + 1))
+      continue
+    fi
+
     if ! skill_allowed_in_dest "${expected_target}" "${dest_harness}"; then
       rm "${dest_path}"
       echo "clean ${skill_name} (harness mismatch: not for ${dest_harness:-shared} dest)"
@@ -218,10 +307,9 @@ sync_dest_root() {
   local linked=0
   local skipped=0
   local removed=0
-  local skill_dir skill_name dest_path target
+  local skill_dir skill_name dest_path target rule
 
   dest_harness="$(dest_root_harness "${dest_root}")"
-  mkdir -p "${dest_root}"
 
   cleanup_invalid_links "${dest_root}"
 
@@ -231,6 +319,12 @@ sync_dest_root() {
 
     skill_name="$(basename "${skill_dir}")"
     dest_path="${dest_root}/${skill_name}"
+
+    if rule="$(ignore_rule_for "${dest_harness}" "${skill_name}")"; then
+      echo "skip  ${skill_name} (ignored: ${rule})"
+      skipped=$((skipped + 1))
+      continue
+    fi
 
     if ! skill_allowed_in_dest "${skill_dir}" "${dest_harness}"; then
       echo "skip  ${skill_name} (harness-restricted: not for ${dest_harness:-shared} dest)"
@@ -252,6 +346,9 @@ sync_dest_root() {
       continue
     fi
 
+    # Created only when something is linked, so a fully ignored harness
+    # does not get an empty skills directory.
+    mkdir -p "${dest_root}"
     ln -s "${skill_dir}" "${dest_path}"
     echo "link  ${skill_name} -> ${dest_path}"
     linked=$((linked + 1))
@@ -283,6 +380,8 @@ retire_dest_root() {
 }
 
 parse_error_seen=0
+
+load_ignore_file
 
 for dest_root in "${dest_roots[@]}"; do
   sync_dest_root "${dest_root}"
