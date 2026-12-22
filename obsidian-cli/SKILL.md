@@ -1,62 +1,80 @@
 ---
 name: obsidian-cli
-description: Use this skill when the task is to read, search, create, update, or inspect content in an Obsidian vault through the official Obsidian CLI instead of raw file edits. Typical triggers include opening or updating daily notes, searching the vault, reading or writing a note by path, managing tasks, tags, properties, backlinks, templates, or checking plugins, themes, and developer commands.
+description: Work in an Obsidian vault. Read and write notes and canvases as files; use the official `obsidian` CLI for what needs the app - moving or renaming notes, backlinks and unresolved links, properties, daily notes, file history, Excalidraw drawings, plugins. Use when the task reads, searches, creates, edits or reorganizes vault content.
 ---
 
-# Obsidian CLI
+# Obsidian
 
-Use this skill when the user wants work done inside an Obsidian vault through the official CLI.
+A vault is a folder of files that the Obsidian app watches: it picks up
+changes made on disk. Use whichever path fits the operation.
 
-## Start here
+| Operation | Use |
+|---|---|
+| Read, search text, create or edit a note, frontmatter included | File tools on the vault folder. No need to start the app. |
+| Create or edit a `.canvas` | File tools; it is JSON Canvas. Check it with `jq -e .` afterwards. |
+| Move or rename a note | CLI, with the link check below. |
+| Backlinks, unresolved links, orphans, tags, tasks and properties across the vault | CLI: it reads the app's index. |
+| Daily note location | CLI: `daily:path`. |
+| Undo a bad write | CLI: `history`, `diff`, `history:restore`. |
+| Excalidraw drawing | CLI `eval` with the plugin API; read [references/excalidraw.md](references/excalidraw.md) first. |
 
-1. Confirm the installed CLI and live command surface:
+Before creating a file, check that the path is free. If reading a file fails
+with `Resource deadlock avoided`, iCloud has not downloaded it: read it with
+the CLI, which makes the app fetch it.
+
+## Calling the CLI
+
+`obsidian help` and `obsidian help <command>` are the source of truth for the
+installed build; look commands up there instead of guessing.
 
 ```bash
-obsidian version
-obsidian help
+obsidian vault=<name> backlinks path="Projects/Plan.md" counts
+obsidian vault=<name> rename path="Projects/Old.md" name="New"
+obsidian vault=<name> move path="Projects/Plan.md" to="Archive/Plan.md"
+obsidian vault=<name> property:set path="Projects/Plan.md" name=status value=active type=text
 ```
 
-2. If the task depends on a specific command, inspect it directly:
+- **`vault=<name>` goes first.** Anywhere else it is silently ignored and
+  another vault may be used.
+- **Unknown or misspelled parameters are ignored without an error.** Check the
+  result, not just the exit.
+- Use `path=` (exact, vault-relative) rather than `file=` (resolved like a
+  wikilink). `files` filters with `folder=`, not `path=`.
+- `template:insert` and `base:views` act on the active file.
+
+## Moving and renaming
+
+Links are updated for you only when the vault setting is on:
 
 ```bash
-obsidian help <command>
+obsidian vault=<name> eval code='app.vault.getConfig("alwaysUpdateLinks")'
 ```
 
-Treat local `obsidian help` output as the source of truth for the installed build. The online docs can lead or lag the local binary.
+Unless it prints `true`, do not rely on it: list `backlinks` before the move,
+then check those notes afterwards and fix the links that broke. Either way,
+compare `unresolved` before and after.
 
-## Note CRUD quick reference
+## Writing through the CLI
 
-| Operation | Command |
-|-----------|---------|
-| Read | `obsidian read path="folder/note.md"` |
-| Create | `obsidian create path="folder/note.md" content="..."` |
-| **Overwrite / update** | `obsidian create path="folder/note.md" overwrite content="..."` |
-| Append | `obsidian append path="folder/note.md" content="..."` |
-| List files in folder | `obsidian files folder="Projects"` — use `folder=`, **not** `path=` |
+Prefer file tools for content. When a CLI write is needed:
 
-There is no standalone `write` or `update` command. `create overwrite` is the correct pattern to replace an existing note's content.
+- `content=` always turns a literal `\n` into a newline and `\t` into a tab,
+  which corrupts LaTeX (`\theta`, `\nabla`), code and JSON strings.
+- `create` on an existing path does not fail: it writes `Name 1.md` and prints
+  that path. Replacing a note takes the `overwrite` flag.
+- `delete` moves to trash; `permanent` skips it. Use `permanent`, bulk moves,
+  and plugin or theme changes only when the user asked for them.
 
-## Default workflow
+## When the CLI does not answer
 
-- Prefer read-only discovery first: `vault`, `vaults`, `files`, `read`, `search`, `tags`, `tasks`, `properties`.
-- If the task will modify vault content, confirm the target vault and target file path before writing.
-- Prefer `path=<exact/path.md>` when name collisions are possible. Use `file=<name>` only when wikilink-style resolution is safe.
-- Treat `.canvas` files as structured JSON Canvas data, not ordinary note text. When creating or editing a canvas, use exact `path=`, preserve valid JSON escaping, and verify the result after writing.
-- Treat Excalidraw as plugin-owned content, not generic Markdown. Prefer the Excalidraw plugin API through `obsidian eval` when the user wants a drawing created or updated.
-- Avoid relying on the active file in scripts unless that is explicitly intended.
-- When the current working directory is not the vault root, pass `vault=<name>` as the first argument; elsewhere it is silently ignored.
-- Before writing, read the silent write behaviors in [`references/safety-and-troubleshooting.md`](references/safety-and-troubleshooting.md): `content=` converts `\n`/`\t`, `create` without `overwrite` writes `Name 1.md` on collision, and unknown parameters are ignored.
-
-## Which reference to read
-
-- For installation state, vault targeting, parameter rules, and command discovery, read [`references/setup-and-discovery.md`](references/setup-and-discovery.md).
-- For common note operations, search/reporting, metadata, tasks, templates, and automation patterns, read [`references/core-workflows.md`](references/core-workflows.md).
-- For risky commands, write safety, link-update behavior, and platform troubleshooting, read [`references/safety-and-troubleshooting.md`](references/safety-and-troubleshooting.md).
-- For Obsidian Canvas work, read both [`references/core-workflows.md`](references/core-workflows.md) and [`references/safety-and-troubleshooting.md`](references/safety-and-troubleshooting.md) before writing.
-- For Excalidraw work only, read [`references/excalidraw.md`](references/excalidraw.md) for plugin discovery, creation, and verification.
-
-## Working style
-
-- Use the CLI for Obsidian-aware operations before falling back to direct file edits. An app that is not running is not a reason to fall back: launch it (see `references/setup-and-discovery.md`).
-- Keep commands explicit and composable so the user can rerun them outside the agent if needed.
-- For volatile command areas such as developer commands, plugin management, or newer workspace/base features, re-check `obsidian help` immediately before use.
+- `unable to find Obsidian`: the app is not running. Start it (macOS:
+  `open -g -a Obsidian`) and retry a cheap command for up to a minute.
+- `Vault not found.` on every command, even `help`: no vault window is open.
+  Pass `vault=<name>`, which opens one.
+- `Command "..." not found.` right after a window opens: retry once.
+- After a cold start, `search` and other index commands can hang for minutes.
+  Run them under `timeout 60`; if a write timed out, read the file before
+  retrying.
+- If it still does not answer, continue with the parts file tools can do and
+  tell the user what is left. Do not move or rename notes on disk instead
+  unless you also fix their links.
