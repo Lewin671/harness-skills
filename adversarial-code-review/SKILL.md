@@ -55,9 +55,9 @@ issues and their evidence without sharing your analysis with the subagent.
 Use Claude Code's Agent tool with `subagent_type: "general-purpose"`. Never
 use `fork`, which inherits the whole conversation, or `Explore`, which reads
 excerpts and does not review. Pass `model` explicitly for the main agent's
-model, or a configured default subagent model may replace it. Effort comes
-from the agent definition and cannot be set per call; report it as
-inherited or unknown.
+model, or a configured default subagent model may replace it. Pass `effort`
+at the main agent's level when the tool offers it and that level is known;
+otherwise report the effort as inherited or unknown.
 Invocation authorizes this one subagent, not further delegation. Launch it even
 if your own review found nothing. Supply neutral task context and adapt this
 prompt to the change:
