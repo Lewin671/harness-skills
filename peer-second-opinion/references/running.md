@@ -61,9 +61,6 @@ A run takes minutes, needs network access, and writes the CLI's own state
   and append `-- "question"`; never rebuild it from the session id — it
   carries the model that answered.
 
-To interpret a merged or truncated stream directly, see
-[output-protocol.md](./output-protocol.md).
-
 ## Exit Codes
 
 The exit code is the verdict on *the run*, never on the code.
@@ -77,9 +74,8 @@ The exit code is the verdict on *the run*, never on the code.
 | `5` | Timed out | Report it with the log tail. |
 | `129`/`130`/`143` | The wrapper was signalled | Report it; rerun only if the user asks. |
 
-Never substitute a host-written answer for a missing result. Rerun a review or
-consult at most once, and only for a transient cause — network, capacity,
-timeout, a session that did not resume, a first model rejection. A hint saying
+Rerun a review or consult at most once, and only for a transient cause —
+network, capacity, timeout, a session that did not resume, a first model rejection. A hint saying
 *not transient* (usage limit, content refusal) rules a rerun out. After exit
 `5`, append `-- "Continue; check the current state first."` to a usable
 `resume:` line (a retry: same label, no extra authorization); otherwise start

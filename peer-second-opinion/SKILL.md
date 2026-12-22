@@ -22,24 +22,17 @@ verdict.
 
 ## Running the wrapper
 
-Before running it — in each session, and again after the context was
-compacted — read [references/running.md](./references/running.md):
-which peer to pick, where `peer.mjs` is, how to launch it from your harness,
-how to read its output and what each exit code means. In short: agy is the
-default peer and Codex the alternative, never the host's own product; launch
-each run as its own host background task (Claude Code: one
-`run_in_background` call per run, parallel runs included), never detached
-with `&`, `nohup` or `disown` and never polled; trust the exit code and read the
-file named by the last `result:` line; relay every `warning:`; never
-substitute a host-written answer for a missing result.
+Read [references/running.md](./references/running.md) before the first run in
+each session, and again after the context was compacted: which peer to pick,
+where `peer.mjs` is, how to launch it, read its output and act on each exit
+code. In short: launch each run as its own host background task, never
+detached and never polled; trust the exit code; never substitute a
+host-written answer for a missing result.
 
-Neither peer runs in a sandbox: review and consult get the user's own shell,
-so the peer can build, run tests and write reproductions in the real
-environment. A prompt note asks it not to modify the repository or git state
-and to end with a `Verification:` paragraph; nothing enforces that note. The
-`identity:` check reports a tree that changed during the run. Each provider's
-reference covers its model, permissions and failure remedies — read it when a
-run fails or before overriding the model:
+Neither peer runs in a sandbox, so it can build, run tests and write
+reproductions in the real environment. A prompt note asks it not to modify the
+repository or git state; nothing enforces that note. When a run fails, or
+before overriding the model, read the provider's reference:
 [codex](./references/providers/codex.md), [agy](./references/providers/agy.md).
 
 ## Modes
@@ -51,19 +44,16 @@ Pick one and read its reference before composing the command:
 - **consult** — a reasoned position on an open question: a plan, a design
   choice, "X or Y", how to fix a bug. [references/consult.md](./references/consult.md)
 
-The script's `task` mode belongs to
-[delegate-to-peer](../delegate-to-peer/SKILL.md); nothing here about review
-and consult applies to it.
+The `task` mode belongs to [delegate-to-peer](../delegate-to-peer/SKILL.md).
 
 ## Boundary
 
 - Scope is focus, not access: the peer may read the whole repository,
   untracked secrets included. Do not point it at material that must not reach
   its model provider.
-- The repository's `AGENTS.md`, the user's CLI configuration and the MCP
-  servers it enables steer the run; enabling a server there is the user's
-  authorization. Mention MCP use when the output shows it. Use the skill on
-  repositories the user trusts: the peer runs their builds and tests.
+- Use it only on repositories the user trusts: the peer runs their builds and
+  tests, and their `AGENTS.md` and the user's CLI configuration, MCP servers
+  included, steer the run.
 - **Never use review or consult to apply fixes.**
 
 ## Independence Contract
@@ -109,15 +99,6 @@ peer.mjs <codex|agy> consult [--repo DIR] [OPTIONS] [--] QUESTION
 | `--context TEXT` | Review only: neutral background (what the change is for); what to look for goes in `--custom`. Not with `--custom`. |
 | `--model M`, `--effort L` | Omit both for the pinned default (running.md); pass them only when the user asked for a model, and always together. |
 | `--timeout N`, `--resume ID` | Run deadline (default 3000 s); continuation — use the printed `resume:` line. |
-
-```bash
-PEER=<directory of this SKILL.md>/peer.mjs   # see running.md
-
-"$PEER" agy review --repo /path/to/repo --uncommitted
-
-"$PEER" codex consult --repo /path/to/repo \
-  -- "Evaluate the migration plan in docs/plan.md: risks, missing edge cases"
-```
 
 The peer works in the live repository. Hold edits until the run ends: an edit
 during it shows up as a drift warning.
