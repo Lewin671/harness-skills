@@ -3,7 +3,9 @@
 Google's Antigravity CLI (`agy`), run headlessly in print mode. It is the
 command-line client of Google Antigravity and shares its state under
 `~/.gemini`. Not the Gemini CLI (`gemini`), a separate tool. Not for use from
-inside any Antigravity host, CLI or app.
+inside any Antigravity host, CLI or app. Full raw `stream-json` events are
+kept in `events.jsonl`, while `agy> ` stderr lines emit only concise
+plain-text summaries for completed tool steps.
 
 ## Prerequisites and binary
 

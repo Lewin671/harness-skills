@@ -272,3 +272,49 @@ test('a failure keeps the text so far as partial.md and advertises the session o
   assert.equal(marker(early.stderr, 'partial').length, 0)
   assert.equal(marker(early.stderr, 'resume').length, 0)
 })
+
+test('stderr emits concise plain-text step progress while events.jsonl keeps raw stream-json', () => {
+  const extraEvents = [
+    JSON.stringify({ event: 'step_update', step_update: { conversation_id: SESSION, step_index: 0, state: 'DONE', step_type: 'user_input' } }),
+    JSON.stringify({ event: 'step_update', step_update: { conversation_id: SESSION, step_index: 1, state: 'ACTIVE', step_type: 'thinking', thought: 'secret reasoning' } }),
+    JSON.stringify({ event: 'step_update', step_update: { conversation_id: SESSION, step_index: 1, state: 'DONE', step_type: 'thinking' } }),
+    JSON.stringify({ event: 'step_update', step_update: { conversation_id: SESSION, step_index: 2, state: 'ACTIVE', step_type: 'tool', tool_name: 'read_file', tool_info: { path: 'a.js' } } }),
+    JSON.stringify({ event: 'step_update', step_update: { conversation_id: SESSION, step_index: 2, state: 'DONE', step_type: 'tool', tool_name: 'read_file', duration_seconds: 1.24, tool_info: { path: 'a.js' } } }),
+    JSON.stringify({ event: 'step_update', step_update: { conversation_id: SESSION, step_index: 3, state: 'DONE', step_type: 'tool', tool_name: 'run_command' } }),
+    JSON.stringify({ event: 'step_update', step_update: { conversation_id: SESSION, step_index: 4, state: 'ERROR', step_type: 'tool', tool_name: 'grep_search', duration_seconds: 0.5 } }),
+    JSON.stringify({ event: 'step_update', step_update: { conversation_id: SESSION, step_index: 5, state: 'DONE', step_type: 'agent_response', text_delta: 'final text' } }),
+    'plain stdout diagnostic',
+  ].join('\n')
+
+  const res = agy(['consult', 'q'], { env: { FAKE_EVENT: extraEvents, FAKE_STDERR_TEXT: 'agy stderr note' } })
+  assert.equal(res.status, 0, res.stderr)
+
+  // events.jsonl retains every raw stream-json line verbatim
+  const logPath = marker(res.stderr, 'log')[0]
+  const rawLog = readFileSync(logPath, 'utf8')
+  for (const snippet of [
+    '"event":"init"',
+    '"step_type":"user_input"',
+    '"step_type":"thinking"',
+    '"state":"ACTIVE","step_type":"tool","tool_name":"read_file","tool_info":{"path":"a.js"}',
+    '"state":"DONE","step_type":"tool","tool_name":"read_file","duration_seconds":1.24',
+    '"step_type":"agent_response"',
+    '"event":"result"',
+    'plain stdout diagnostic',
+  ]) {
+    assert.ok(rawLog.includes(snippet), `events.jsonl missing ${snippet}`)
+  }
+
+  // stderr carries concise plain-text tool steps and non-JSON/stderr fallbacks only
+  const agyLines = res.stderr.split('\n').filter((line) => line.startsWith('agy> '))
+  assert.deepEqual(agyLines, [
+    'agy> agy stderr note',
+    'agy> step 2: read_file (1.2s)',
+    'agy> step 3: run_command',
+    'agy> step 4: grep_search [ERROR] (0.5s)',
+    'agy> plain stdout diagnostic',
+  ])
+  for (const leaked of ['"event":"step_update"', '"event":"init"', '"event":"result"', '"conversation_id"', '"thinking"', '"tool_info"', '"user_input"', 'secret reasoning', 'final text']) {
+    assert.ok(!res.stderr.includes(leaked), `stderr leaked ${leaked}`)
+  }
+})

@@ -47,11 +47,16 @@ A run takes minutes, needs network access, and writes the CLI's own state
 
 ## Reading the output
 
-- Trust the exit code. On `0`, read the file named by the last `result:` line.
-  If the output went to a file, its last line, `exit-status: N`, is that code.
-- `codex> ` / `agy> ` lines are the CLI; unprefixed lines are the
-  wrapper. `settings:` shows the requested model and effort; `model:` names
-  the model that answered.
+- Trust the exit code. On `0`, read the file named by the last `result:` line
+  (or stdout after `body: begin`) and check any unprefixed `warning:` lines
+  before `body: begin` — do not read the raw `log:` file (`events.jsonl`) into
+  context; reserve `events.jsonl` for verifying disputed tool claims or
+  diagnosing failures. If the output went to a file, its last line,
+  `exit-status: N`, is that code.
+- `codex> ` / `agy> ` lines are the CLI (for `agy`, concise plain-text step
+  progress; raw `stream-json` stays in `events.jsonl`); unprefixed lines are
+  the wrapper. `settings:` shows the requested model and effort; `model:`
+  names the model that answered.
 - **Relay every unprefixed `warning:` line before the first `body: begin`** —
   each qualifies the result; after it, model text can look alike. A drift
   warning means the tree changed during the run — by the user, another agent or the

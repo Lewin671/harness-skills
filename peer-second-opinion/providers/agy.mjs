@@ -105,6 +105,22 @@ function readAgyError(stderrLine) {
   } catch { return null }
 }
 
+const QUIET_STEPS = new Set(['user_input', 'thinking', 'agent_response'])
+
+// Concise plain-text progress for completed tool/non-text steps; raw
+// stream-json stays in events.jsonl instead of flooding stderr.
+function formatStep(step) {
+  if (!step || typeof step !== 'object' || QUIET_STEPS.has(step.step_type)) return ''
+  if (!step.state || step.state === 'ACTIVE') return ''
+  const head = typeof step.step_index === 'number' ? `step ${step.step_index}` : 'step'
+  const label = flat(step.tool_name || step.step_type || 'step')
+  const state = step.state !== 'DONE' ? ` [${flat(step.state)}]` : ''
+  const duration = typeof step.duration_seconds === 'number' && Number.isFinite(step.duration_seconds)
+    ? ` (${step.duration_seconds.toFixed(1)}s)`
+    : ''
+  return `${head}: ${label}${state}${duration}`
+}
+
 // KNOWN GAP: agy has no documented switch for its hooks, plugins, skills or
 // cross-session memories, so a review or consult runs in the user's normal
 // agy setup. Only the prompt is kept blind; say so when labelling a result
@@ -203,9 +219,11 @@ export default {
           lastDone = step.step_type
           lastDoneIndex = step.step_index
         }
-        // Streamed answer text arrives a few words per event; the log keeps
-        // it, the progress stream would only repeat the result body.
-        if (step?.step_type === 'agent_response' && step.state === 'ACTIVE') return ''
+        // Raw stream-json stays in events.jsonl; stderr carries only concise
+        // plain-text progress for completed tool/non-text steps so host agents
+        // do not pull raw LLM telemetry JSON into context.
+        if (step && typeof step === 'object') return formatStep(step)
+        if (event && typeof event === 'object' && typeof event.event === 'string') return ''
         return line
       },
       finish({ status }) {
