@@ -2,6 +2,8 @@
 
 Read only when creating or updating Excalidraw drawings.
 
+Draw the structure of the note, not its prose: one organizing principle (flow, hierarchy, comparison or hub-and-spoke), short paraphrased labels, and 4-7 nodes unless the user asks for a denser diagram.
+
 ## Excalidraw workflow
 
 - First confirm the plugin is installed and enabled: `obsidian plugins filter=community format=json`.
